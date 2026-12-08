@@ -706,7 +706,7 @@ después de insertar $m$ da lo mismo. $\blacksquare$
 - **Estado inicial:** $s_0 = (ss, \langle \rangle)$.
 - **Estado final:** aquel en que $pendientes$ es vacío. La respuesta es $top$.
 - **Invariante:** sea $proc$ el prefijo de $ss$ ya procesado, de modo que
-  $ss = proc \mathbin{+\!\!+} pendientes$.
+  $ss = proc \mathbin{+\mkern-6mu+} pendientes$.
 
 ```math
 \text{Inv}(pendientes, top) \equiv top = \text{Top}_p(\text{Filt}_\tau(proc))
@@ -726,11 +726,11 @@ después de insertar $m$ da lo mismo. $\blacksquare$
 
 **2.** La invariante se mantiene. Supóngase $\text{Inv}(m \mathbin{+:} resto, top)$,
 con $X = \text{Filt}_\tau(proc)$ y $top = \text{Top}_p(X)$. El nuevo prefijo
-procesado es $proc \mathbin{+\!\!+} \langle m \rangle$. Hay dos casos:
+procesado es $proc \mathbin{+\mkern-6mu+} \langle m \rangle$. Hay dos casos:
 
-- Si $m_3 \geq \tau$: $\text{Filt}_\tau(proc \mathbin{+\!\!+} \langle m \rangle) = X \cup \lbrace m \rbrace$
+- Si $m_3 \geq \tau$: $\text{Filt}_\tau(proc \mathbin{+\mkern-6mu+} \langle m \rangle) = X \cup \lbrace m \rbrace$
   y, por el lema 3, $top' = \text{insertar}(m, top) = \text{Top}_p(X \cup \lbrace m \rbrace)$.
-- Si $m_3 < \tau$: $\text{Filt}_\tau(proc \mathbin{+\!\!+} \langle m \rangle) = X$
+- Si $m_3 < \tau$: $\text{Filt}_\tau(proc \mathbin{+\mkern-6mu+} \langle m \rangle) = X$
   y $top' = top = \text{Top}_p(X)$.
 
 En ambos casos vale $\text{Inv}(resto, top')$.
@@ -882,7 +882,7 @@ Se demuestra que $\text{huellasPar}(C, k) == \text{huellas}(C, k)$.
 
 - Si $n < 2$, el programa llama directamente a `huellas`.
 - Si $n \geq 2$, `splitAt` parte el corpus de modo que
-  $C = izq \mathbin{+\!\!+} der$. Por el lema 2 con $f(d) = \text{huella}(d, k)$:
+  $C = izq \mathbin{+\mkern-6mu+} der$. Por el lema 2 con $f(d) = \text{huella}(d, k)$:
 
 ```math
 \text{huellas}(izq, k) \mathbin{+\!\!+} \text{huellas}(der, k) = \text{huellas}(izq \mathbin{+\!\!+} der, k) = \text{huellas}(C, k)

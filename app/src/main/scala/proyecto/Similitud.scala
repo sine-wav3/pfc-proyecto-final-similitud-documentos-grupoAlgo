@@ -111,23 +111,64 @@ object Similitud {
    * la unión. Dos huellas vacías dan cero y no dividen por cero.
    */
   def jaccard(h1: Huella, h2: Huella): Double = {
+    // Una Huella es un Set[Fragmento], asi que se usan operaciones de conjuntos.
+    // El bloque { ... } permite varios pasos; su valor es el de la ultima linea.
+
+    // Paso 1: |A inter B|. intersect deja los fragmentos que estan en las dos
+    // huellas y size los cuenta. Es un val: se calcula una vez y no cambia.
     val comunes = h1.intersect(h2).size
-    // |A union B| = |A| + |B| - |A inter B|: no hace falta construir la union
+
+    // Paso 2: |A union B| sin construir la union, por inclusion y exclusion:
+    // |A union B| = |A| + |B| - |A inter B|. Al sumar los dos tamanos, los
+    // fragmentos comunes se cuentan dos veces; por eso se restan una vez.
     val union = h1.size + h2.size - comunes
-    // la union solo es 0 cuando las dos huellas son vacias
+
+    // Paso 3: el resultado. El if / else es una expresion: devuelve un valor,
+    // no hace falta return.
+    //  - union == 0 solo pasa cuando las DOS huellas son vacias. El enunciado
+    //    define J(vacio, vacio) = 0, y asi se evita dividir por cero.
+    //  - toDouble es necesario: comunes y union son Int, y 2 / 4 entre enteros
+    //    da 0. Con un operando Double la division es real y da 0.5.
+    // Si solo una huella es vacia, comunes vale 0 y el resultado es 0.0 / n = 0.0.
     if (union == 0) 0.0 else comunes.toDouble / union
   }
 
   /** Las n (n - 1) / 2 parejas (i, j) con i < j, en orden. */
   def parejas(n: Int): Vector[Pareja] =
+    // for con yield: NO es un ciclo imperativo, es una expresion que construye
+    // una coleccion nueva. El compilador lo traduce a funciones de alto orden:
+    //   (0 until n).toVector.flatMap(i => (i + 1 until n).map(j => (i, j)))
+    // El map interno arma la fila de parejas de un i; el flatMap externo
+    // concatena todas las filas en un solo vector.
     for {
-      i <- (0 until n).toVector // toVector para que el for produzca un Vector
-      j <- i + 1 until n // j empieza despues de i: garantiza i < j y excluye (i, i)
-    } yield (i, j)
+      // i recorre 0, 1, ..., n - 1 (until no incluye a n). toVector hace que el
+      // resultado del for sea un Vector, que es el tipo que pide la firma.
+      i <- (0 until n).toVector
+      // j empieza en i + 1, no en 0. Eso garantiza i < j, deja por fuera (i, i)
+      // y evita generar la misma pareja al reves, (j, i), sin filtrar nada.
+      j <- i + 1 until n
+    } yield (i, j) // por cada combinacion de i y j se produce la pareja (i, j)
+    // Orden del resultado: (0,1), (0,2), ..., (1,2), ... porque i avanza por
+    // fuera y j por dentro. Con n = 0 o n = 1 los rangos quedan vacios y el
+    // resultado es el vector vacio, sin necesidad de un caso especial.
 
   /** La similitud de cada pareja que se le pase, en el mismo orden. */
   def similitudes(hs: Vector[Huella], ps: Vector[Pareja]): Vector[Medicion] =
-    // map conserva la longitud y el orden de ps: una medicion por pareja
+    // map es una funcion de alto orden: recibe una funcion y la aplica a cada
+    // elemento de ps. Devuelve un vector nuevo del mismo tamano y en el mismo
+    // orden, asi que hay exactamente una medicion por cada pareja recibida.
+    //
+    // La funcion que recibe map se escribe con reconocimiento de patrones:
+    // case (i, j) separa la pareja en sus dos posiciones, en vez de usar
+    // p._1 y p._2.
+    //
+    // Para cada pareja: hs(i) y hs(j) son las huellas de esos dos documentos,
+    // jaccard las compara, y se arma la Medicion (i, j, similitud).
+    //
+    // No se sabe aqui si las parejas son todas o solo las candidatas: la funcion
+    // mide las que le pasen. Por eso la usan las dos soluciones, la directa y
+    // la del indice. Como cada medicion depende solo de su pareja, las parejas
+    // se pueden repartir en mitades, que es lo que hace similitudesPar.
     ps.map { case (i, j) => (i, j, jaccard(hs(i), hs(j))) }
 
   /**
