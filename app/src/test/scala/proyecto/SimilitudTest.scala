@@ -36,31 +36,37 @@ class SimilitudTest extends AnyFunSuite {
     "trabajo", "en", "hilos", "independientes"))
   val c2: Corpus = Vector(e0, e1, e2, e3)
 
+  //Normalizar prueba
   test("normalizar: baja a minúsculas y parte en palabras") {
     assert(normalizar("El Gato Duerme") == Vector("el", "gato", "duerme"))
   }
 
+  //Fragmentos prueba
   test("fragmentos: son las ventanas consecutivas, en orden") {
     val ts = Vector("a", "b", "c", "d")
     assert(fragmentos(ts, 2) ==
       Vector(Vector("a", "b"), Vector("b", "c"), Vector("c", "d")))
   }
 
+  //Huellas prueba
   test("huella: el ejemplo 1 tiene 4, 4 y 3 fragmentos") {
     assert(huella(d0, 3).size == 4)
     assert(huella(d1, 3).size == 4)
     assert(huella(d2, 3).size == 3)
   }
-
   test("huellas: hay una huella por documento") {
     assert(huellas(c1, 3).length == 3)
   }
 
+  //jaccard prueba
   test("jaccard: ejemplo 2, las dos parejas dan 0.75 y 0.5") {
     assert(math.abs(jaccard(huella(e0, 3), huella(e1, 3)) - 0.75) < eps)
     assert(math.abs(jaccard(huella(e2, 3), huella(e3, 3)) - 0.5) < eps)
   }
 
+<<<<<<< HEAD
+  //Parejas prueba
+=======
   // jaccard pruebas propuestas -----------------------------------------------
   // Las huellas se arman a mano para que estas pruebas dependan solo de jaccard.
 
@@ -104,10 +110,14 @@ class SimilitudTest extends AnyFunSuite {
     assert(math.abs(jaccard(a, b) - 2.0 / 5.0) < eps)
   }
 
+>>>>>>> cc4d806c8035624b2bb10fbb3ac38bd15387146e
   test("parejas: hay n (n - 1) / 2") {
     assert(parejas(5).length == 10)
   }
 
+<<<<<<< HEAD
+  //Similitudes prueba
+=======
   // parejas pruebas propuestas -----------------------------------------------
 
   test("parejas: con cero o un documento no hay parejas") {
@@ -140,12 +150,15 @@ class SimilitudTest extends AnyFunSuite {
       Vector(3, 15, 45, 190))
   }
 
+>>>>>>> cc4d806c8035624b2bb10fbb3ac38bd15387146e
   test("similitudes: el ejemplo 1 da 1/3, 0 y 0") {
     val hs = huellas(c1, 3)
     val ms = similitudes(hs, parejas(3)).map(_._3)
     assert(math.abs(ms(0) - 2.0 / 6.0) < eps && ms(1) == 0.0 && ms(2) == 0.0)
   }
 
+<<<<<<< HEAD
+=======
   // similitudes pruebas propuestas -------------------------------------------
   // Las huellas se arman a mano para que estas pruebas no dependan de huellas.
   val hA: Huella = Set(Vector("a", "b"), Vector("b", "c"), Vector("c", "d"))
@@ -185,10 +198,289 @@ class SimilitudTest extends AnyFunSuite {
     assert(ms.map(m => (m._1, m._2)) == parejas(5))
     assert(ms.filter(_._3 == 1.0).map(m => (m._1, m._2)) == Vector((0, 3), (1, 4)))
   }
+>>>>>>> cc4d806c8035624b2bb10fbb3ac38bd15387146e
   // indiceInvertido prueba ---------------------------------------------------
   test("indiceInvertido: el fragmento inicial de d0 está en d0 y en d1") {
     val idx = indiceInvertido(huellas(c1, 3))
     assert(idx(Vector("el", "gato", "duerme")) == Set(0, 1))
+  }
+
+  // parejasCandidatas prueba -------------------------------------------------
+  test("parejasCandidatas: en el ejemplo 2 quedan dos de seis") {
+    val idx = indiceInvertido(huellas(c2, 3))
+    assert(parejasCandidatas(idx) == Vector((0, 1), (2, 3)))
+  }
+
+  // Ranking prueba -----------------------------------------------------------
+  test("ranking: ordena de mayor a menor y trunca a p") {
+    val ms: Vector[Medicion] = Vector((0, 1, 0.4), (0, 2, 0.1), (1, 2, 0.9))
+    assert(ranking(ms, 0.0, 10).map(_._3) == Vector(0.9, 0.4, 0.1))
+    assert(ranking(ms, 0.0, 2).length == 2)
+  }
+
+  //Pruebas propuestas al final del archivo
+
+  //Normalizar pruebas propuestas
+  test("normalizar: palabras del documento d0") {
+    assert(normalizar("El Gato Duerme En El Sofa") ==
+      Vector("el", "gato", "duerme", "en", "el", "sofa"))
+  }
+
+  test("normalizar: palabras del documento d1") {
+    assert(normalizar("El Gato Duerme En La Alfombra") ==
+      Vector("el", "gato", "duerme", "en", "la", "alfombra"))
+  }
+
+  test("normalizar: palabras del documento d2") {
+    assert(normalizar("La Lluvia Moja El Parque") ==
+      Vector("la", "lluvia", "moja", "el", "parque"))
+  }
+
+  test("normalizar: conserva palabras repetidas de d0") {
+    assert(normalizar("EL EL GATO") ==
+      Vector("el", "el", "gato"))
+  }
+
+  test("normalizar: combina palabras de los tres documentos") {
+    assert(normalizar("GATO LLUVIA PARQUE ALFOMBRA") ==
+      Vector("gato", "lluvia", "parque", "alfombra"))
+  }
+
+  //Fragmentos pruebas propuestas
+
+  test("fragmentos: ventanas de tamaño 3") {
+    val ts = Vector("el", "gato", "duerme", "sofa")
+    assert(fragmentos(ts, 3) ==
+      Vector(Vector("el", "gato", "duerme"),
+        Vector("gato", "duerme", "sofa")))
+  }
+
+  test("fragmentos: ventanas de tamaño 1") {
+    val ts = Vector("la", "lluvia", "moja")
+    assert(fragmentos(ts, 1) ==
+      Vector(Vector("la"), Vector("lluvia"), Vector("moja")))
+  }
+
+  test("fragmentos: ventana igual al tamaño del vector") {
+    val ts = Vector("el", "gato", "duerme")
+    assert(fragmentos(ts, 3) ==
+      Vector(Vector("el", "gato", "duerme")))
+  }
+
+  test("fragmentos: ventana mayor al tamaño del vector") {
+    val ts = Vector("el", "gato")
+    assert(fragmentos(ts, 4) == Vector.empty)
+  }
+
+  test("fragmentos: vector vacío") {
+    val ts = Vector.empty[String]
+    assert(fragmentos(ts, 2) == Vector.empty)
+  }
+
+  //Huellas pruebas propuestas
+
+  test("huella: los fragmentos del documento d0 tienen tamaño 3") {
+    assert(huella(d0, 3).forall(_.size == 3))
+  }
+
+  test("huella: los fragmentos del documento d1 tienen tamaño 2") {
+    assert(huella(d1, 2).forall(_.size == 2))
+  }
+
+  test("huella: el documento d2 genera 2 fragmentos de tamaño 4") {
+    assert(huella(d2, 4).size == 2)
+  }
+
+  test("huellas: genera tres huellas para el primer corpus") {
+    val resultado = huellas(c1, 3)
+
+    assert(resultado.size == 3)
+  }
+
+  test("huellas: genera cuatro huellas para el segundo corpus") {
+    val resultado = huellas(c2, 3)
+
+    assert(resultado.size == 4)
+  }
+
+  //Jaccard pruebas propuestas
+
+  test("jaccard: una huella comparada consigo misma da 1") {
+    assert(math.abs(jaccard(huella(d0, 3), huella(d0, 3)) - 1.0) < eps)
+  }
+
+  test("jaccard: dos huellas sin elementos comunes dan 0") {
+    assert(jaccard(huella(d0, 3), huella(d2, 3)) == 0.0)
+  }
+
+  test("jaccard: compara una huella consigo misma") {
+    val h = huella(d0, 3)
+
+    assert(math.abs(jaccard(h, h) - 1.0) < eps)
+  }
+
+  test("jaccard: la similitud está entre 0 y 1") {
+    val resultado = jaccard(huella(d0, 3), huella(d1, 3))
+
+    assert(resultado >= 0.0 && resultado <= 1.0)
+  }
+
+  test("jaccard: comparar las huellas en orden inverso da el mismo resultado") {
+    val resultado1 = jaccard(huella(d0, 3), huella(d1, 3))
+    val resultado2 = jaccard(huella(d1, 3), huella(d0, 3))
+
+    assert(math.abs(resultado1 - resultado2) < eps)
+  }
+
+  //Parejas pruebas propuestas
+
+  test("parejas: con 3 elementos genera 3 parejas") {
+    assert(parejas(3).size == 3)
+  }
+
+  test("parejas: con 4 elementos genera 6 parejas") {
+    assert(parejas(4).size == 6)
+  }
+
+  test("parejas: con 2 elementos genera una pareja") {
+    assert(parejas(2).size == 1)
+  }
+
+  test("parejas: con 1 elemento no genera parejas") {
+    assert(parejas(1).isEmpty)
+  }
+
+  test("parejas: con 0 elementos no genera parejas") {
+    assert(parejas(0).isEmpty)
+  }
+
+  //Similitudes pruebas propuestas
+
+  test("similitudes: el segundo corpus genera tres parejas") {
+    val hs = huellas(c1, 3)
+    val ms = similitudes(hs, parejas(3))
+
+    assert(ms.size == 3)
+  }
+
+  test("similitudes: una huella consigo misma tiene similitud 1") {
+    val hs = huellas(c1, 3)
+    val ps = Vector((0, 0))
+    val ms = similitudes(hs, ps)
+
+    assert(math.abs(ms.head._3 - 1.0) < eps)
+  }
+
+  test("similitudes: conserva el orden de las parejas") {
+    val hs = huellas(c1, 3)
+    val ps = Vector((1, 2), (0, 2), (0, 1))
+    val ms = similitudes(hs, ps)
+
+    assert(ms.map(m => (m._1, m._2)) == ps)
+  }
+
+  test("similitudes: calcula una sola pareja") {
+    val hs = huellas(c1, 3)
+    val ms = similitudes(hs, Vector((0, 1)))
+
+    assert(ms.size == 1)
+  }
+
+  test("similitudes: un vector sin parejas produce resultado vacío") {
+    val hs = huellas(c1, 3)
+    val ms = similitudes(hs, Vector.empty)
+
+    assert(ms.isEmpty)
+  }
+
+  //Detectar pruebas propuestas
+
+  test("detectar: el ejemplo 2 reporta (0, 1) con 0.75 y (2, 3) con 0.5") {
+    val r = detectarDirecto(c2, 3, 0.3, 5)
+    assert(r.map(m => (m._1, m._2)) == Vector((0, 1), (2, 3)))
+    assert(math.abs(r(0)._3 - 0.75) < eps && math.abs(r(1)._3 - 0.5) < eps)
+  }
+
+  test("detectar: las dos soluciones coinciden en los ejemplos") {
+    assert(detectarDirecto(c1, 3, 0.2, 5) == detectarConIndice(c1, 3, 0.2, 5))
+    assert(detectarDirecto(c2, 3, 0.3, 5) == detectarConIndice(c2, 3, 0.3, 5))
+  }
+
+  test("detectar: identifica documentos similares con umbral bajo") {
+    val r = detectarDirecto(c1, 3, 0.1, 5)
+    assert(r.nonEmpty)
+    assert(r.forall(m => m._3 >= 0.1))
+  }
+
+  test("detectar: ambas implementaciones producen el mismo resultado en c1") {
+    val directo = detectarDirecto(c1, 3, 0.1, 5)
+    val indice = detectarConIndice(c1, 3, 0.1, 5)
+
+    assert(directo == indice)
+  }
+
+  test("detectar: no encuentra parejas si el umbral es mayor que uno") {
+    val r = detectarDirecto(c1, 3, 1.5, 5)
+    assert(r.isEmpty)
+  }
+
+  // Ranking pruebas propuestas -----------------------------------------------
+
+  test("ranking: filtra las que no alcanzan el umbral") {
+    val ms: Vector[Medicion] = Vector((0, 1, 0.75), (0, 2, 0.2), (1, 2, 0.5), (2, 3, 0.1))
+    assert(ranking(ms, 0.3, 10) == Vector((0, 1, 0.75), (1, 2, 0.5)))
+  }
+
+  test("ranking: el umbral es inclusivo (J >= tau)") {
+    val ms: Vector[Medicion] = Vector((0, 1, 0.5), (0, 2, 0.25), (1, 2, 0.75))
+    assert(ranking(ms, 0.5, 10) == Vector((1, 2, 0.75), (0, 1, 0.5)))
+  }
+
+  test("ranking: empates en similitud se desempatan por (i, j)") {
+    val ms: Vector[Medicion] = Vector((1, 2, 0.5), (0, 2, 0.5), (0, 1, 0.5), (0, 3, 0.5))
+    assert(ranking(ms, 0.0, 10) == Vector((0, 1, 0.5), (0, 2, 0.5), (0, 3, 0.5), (1, 2, 0.5)))
+  }
+
+  test("ranking: el resultado no depende del orden de entrada") {
+    val ms: Vector[Medicion] = Vector((0, 1, 0.9), (0, 2, 0.5), (1, 2, 0.5), (2, 3, 0.7))
+    assert(ranking(ms, 0.0, 10) == ranking(ms.reverse, 0.0, 10))
+    assert(ranking(ms, 0.0, 10) == ranking(ms.sortBy(_._3), 0.0, 10))
+  }
+
+  test("ranking: trunca a p y conserva las mejores") {
+    val ms: Vector[Medicion] = Vector((0, 1, 0.1), (0, 2, 0.9), (1, 2, 0.5), (2, 3, 0.7), (0, 3, 0.3))
+    assert(ranking(ms, 0.0, 3) == Vector((0, 2, 0.9), (2, 3, 0.7), (1, 2, 0.5)))
+  }
+
+  // parejasCandidatas pruebas propuestas --------------------------------------
+  test("parejasCandidatas: en el ejemplo 1 queda una de tres") {
+    val idx = indiceInvertido(huellas(c1, 3))
+    assert(parejasCandidatas(idx) == Vector((0, 1)))
+  }
+
+  test("parejasCandidatas: un corpus vacío no tiene parejas") {
+    val idx = indiceInvertido(huellas(Vector.empty[Documento], 3))
+    assert(parejasCandidatas(idx) == Vector.empty)
+  }
+
+  test("parejasCandidatas: un corpus de un solo documento no tiene parejas") {
+    val c: Corpus = Vector(("d0", Vector("a", "b", "c", "d")))
+    val idx = indiceInvertido(huellas(c, 2))
+    assert(parejasCandidatas(idx) == Vector.empty)
+  }
+
+  test("parejasCandidatas: tres documentos iguales dan las tres parejas, sin repetir") {
+    val d = Vector("a", "b", "c")
+    val c: Corpus = Vector(("d0", d), ("d1", d), ("d2", d))
+    val idx = indiceInvertido(huellas(c, 2))
+    assert(parejasCandidatas(idx) == Vector((0, 1), (0, 2), (1, 2)))
+  }
+
+  test("parejasCandidatas: compartir palabras no basta, deben compartir fragmentos") {
+    val c: Corpus = Vector(
+      ("d0", Vector("a", "b", "c", "d")),
+      ("d1", Vector("d", "c", "b", "a")))
+    assert(parejasCandidatas(indiceInvertido(huellas(c, 2))) == Vector.empty)
   }
 
   // indiceInvertido pruebas propuestas ---------------------------------------}
@@ -225,87 +517,6 @@ class SimilitudTest extends AnyFunSuite {
     assert(idx(Vector("trabajo", "en", "tareas")) == Set(2))
     assert(idx(Vector("trabajo", "en", "hilos")) == Set(3))
   }
-
-  // parejasCandidatas prueba -------------------------------------------------
-  test("parejasCandidatas: en el ejemplo 2 quedan dos de seis") {
-    val idx = indiceInvertido(huellas(c2, 3))
-    assert(parejasCandidatas(idx) == Vector((0, 1), (2, 3)))
-  }
-
-  // parejasCandidatas pruebas propuestas --------------------------------------
-  test("parejasCandidatas: en el ejemplo 1 queda una de tres") {
-    val idx = indiceInvertido(huellas(c1, 3))
-    assert(parejasCandidatas(idx) == Vector((0, 1)))
-  }
-
-  test("parejasCandidatas: un corpus vacío no tiene parejas") {
-    val idx = indiceInvertido(huellas(Vector.empty[Documento], 3))
-    assert(parejasCandidatas(idx) == Vector.empty)
-  }
-
-  test("parejasCandidatas: un corpus de un solo documento no tiene parejas") {
-    val c: Corpus = Vector(("d0", Vector("a", "b", "c", "d")))
-    val idx = indiceInvertido(huellas(c, 2))
-    assert(parejasCandidatas(idx) == Vector.empty)
-  }
-
-  test("parejasCandidatas: tres documentos iguales dan las tres parejas, sin repetir") {
-    val d = Vector("a", "b", "c")
-    val c: Corpus = Vector(("d0", d), ("d1", d), ("d2", d))
-    val idx = indiceInvertido(huellas(c, 2))
-    assert(parejasCandidatas(idx) == Vector((0, 1), (0, 2), (1, 2)))
-  }
-
-  test("parejasCandidatas: compartir palabras no basta, deben compartir fragmentos") {
-    val c: Corpus = Vector(
-      ("d0", Vector("a", "b", "c", "d")),
-      ("d1", Vector("d", "c", "b", "a")))
-    assert(parejasCandidatas(indiceInvertido(huellas(c, 2))) == Vector.empty)
-  }
-
-  // Ranking prueba -----------------------------------------------------------
-  test("ranking: ordena de mayor a menor y trunca a p") {
-    val ms: Vector[Medicion] = Vector((0, 1, 0.4), (0, 2, 0.1), (1, 2, 0.9))
-    assert(ranking(ms, 0.0, 10).map(_._3) == Vector(0.9, 0.4, 0.1))
-    assert(ranking(ms, 0.0, 2).length == 2)
-  }
-
-  // Ranking pruebas propuestas -----------------------------------------------
-
-  test("ranking: filtra las que no alcanzan el umbral") {
-    val ms: Vector[Medicion] = Vector((0, 1, 0.75), (0, 2, 0.2), (1, 2, 0.5), (2, 3, 0.1))
-    assert(ranking(ms, 0.3, 10) == Vector((0, 1, 0.75), (1, 2, 0.5)))
-  }
-
-  test("ranking: el umbral es inclusivo (J >= tau)") {
-    val ms: Vector[Medicion] = Vector((0, 1, 0.5), (0, 2, 0.25), (1, 2, 0.75))
-    assert(ranking(ms, 0.5, 10) == Vector((1, 2, 0.75), (0, 1, 0.5)))
-  }
-
-  test("ranking: empates en similitud se desempatan por (i, j)") {
-    val ms: Vector[Medicion] = Vector((1, 2, 0.5), (0, 2, 0.5), (0, 1, 0.5), (0, 3, 0.5))
-    assert(ranking(ms, 0.0, 10) == Vector((0, 1, 0.5), (0, 2, 0.5), (0, 3, 0.5), (1, 2, 0.5)))
-  }
-
-  test("ranking: el resultado no depende del orden de entrada") {
-    val ms: Vector[Medicion] = Vector((0, 1, 0.9), (0, 2, 0.5), (1, 2, 0.5), (2, 3, 0.7))
-    assert(ranking(ms, 0.0, 10) == ranking(ms.reverse, 0.0, 10))
-    assert(ranking(ms, 0.0, 10) == ranking(ms.sortBy(_._3), 0.0, 10))
-  }
-
-  test("ranking: trunca a p y conserva las mejores") {
-    val ms: Vector[Medicion] = Vector((0, 1, 0.1), (0, 2, 0.9), (1, 2, 0.5), (2, 3, 0.7), (0, 3, 0.3))
-    assert(ranking(ms, 0.0, 3) == Vector((0, 2, 0.9), (2, 3, 0.7), (1, 2, 0.5)))
-  }
-
-  test("detectar: el ejemplo 2 reporta (0, 1) con 0.75 y (2, 3) con 0.5") {
-    val r = detectarDirecto(c2, 3, 0.3, 5)
-    assert(r.map(m => (m._1, m._2)) == Vector((0, 1), (2, 3)))
-    assert(math.abs(r(0)._3 - 0.75) < eps && math.abs(r(1)._3 - 0.5) < eps)
-  }
-
-  test("detectar: las dos soluciones coinciden en los ejemplos") {
-    assert(detectarDirecto(c1, 3, 0.2, 5) == detectarConIndice(c1, 3, 0.2, 5))
-    assert(detectarDirecto(c2, 3, 0.3, 5) == detectarConIndice(c2, 3, 0.3, 5))
-  }
 }
+
+
