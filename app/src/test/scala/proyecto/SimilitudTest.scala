@@ -64,9 +64,7 @@ class SimilitudTest extends AnyFunSuite {
     assert(math.abs(jaccard(huella(e2, 3), huella(e3, 3)) - 0.5) < eps)
   }
 
-<<<<<<< HEAD
   //Parejas prueba
-=======
   // jaccard pruebas propuestas -----------------------------------------------
   // Las huellas se arman a mano para que estas pruebas dependan solo de jaccard.
 
@@ -110,14 +108,14 @@ class SimilitudTest extends AnyFunSuite {
     assert(math.abs(jaccard(a, b) - 2.0 / 5.0) < eps)
   }
 
->>>>>>> cc4d806c8035624b2bb10fbb3ac38bd15387146e
+
   test("parejas: hay n (n - 1) / 2") {
     assert(parejas(5).length == 10)
   }
 
-<<<<<<< HEAD
+
   //Similitudes prueba
-=======
+
   // parejas pruebas propuestas -----------------------------------------------
 
   test("parejas: con cero o un documento no hay parejas") {
@@ -149,16 +147,12 @@ class SimilitudTest extends AnyFunSuite {
     assert(Vector(3, 6, 10, 20).map(n => parejas(n).length) ==
       Vector(3, 15, 45, 190))
   }
-
->>>>>>> cc4d806c8035624b2bb10fbb3ac38bd15387146e
   test("similitudes: el ejemplo 1 da 1/3, 0 y 0") {
     val hs = huellas(c1, 3)
     val ms = similitudes(hs, parejas(3)).map(_._3)
     assert(math.abs(ms(0) - 2.0 / 6.0) < eps && ms(1) == 0.0 && ms(2) == 0.0)
   }
 
-<<<<<<< HEAD
-=======
   // similitudes pruebas propuestas -------------------------------------------
   // Las huellas se arman a mano para que estas pruebas no dependan de huellas.
   val hA: Huella = Set(Vector("a", "b"), Vector("b", "c"), Vector("c", "d"))
@@ -198,7 +192,6 @@ class SimilitudTest extends AnyFunSuite {
     assert(ms.map(m => (m._1, m._2)) == parejas(5))
     assert(ms.filter(_._3 == 1.0).map(m => (m._1, m._2)) == Vector((0, 3), (1, 4)))
   }
->>>>>>> cc4d806c8035624b2bb10fbb3ac38bd15387146e
   // indiceInvertido prueba ---------------------------------------------------
   test("indiceInvertido: el fragmento inicial de d0 está en d0 y en d1") {
     val idx = indiceInvertido(huellas(c1, 3))

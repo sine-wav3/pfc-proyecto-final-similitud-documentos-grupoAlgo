@@ -16,11 +16,11 @@ Diga también qué decidió no paralelizar y por qué.
 
 | Parámetro | Valor |
 |---|---|
-| Palabras por documento, `t` | |
-| Vocabulario, `v` | |
-| Tamaño de fragmento, `k` | |
-| Corte | |
-| Núcleos de la máquina | |
+| Palabras por documento, `t` |500 |
+| Vocabulario, `v` |40 |
+| Tamaño de fragmento, `k` |4 |
+| Corte |128 |
+| Núcleos de la máquina |10 |
 | Versión de la JVM | |
 
 Diga cuántas veces midió cada punto y si reporta la mediana o el promedio. Una
