@@ -61,14 +61,129 @@ class SimilitudTest extends AnyFunSuite {
     assert(math.abs(jaccard(huella(e2, 3), huella(e3, 3)) - 0.5) < eps)
   }
 
+  // jaccard pruebas propuestas -----------------------------------------------
+  // Las huellas se arman a mano para que estas pruebas dependan solo de jaccard.
+
+  test("jaccard: dos comunes de cuatro fragmentos distintos dan 0.5") {
+    val a: Huella = Set(Vector("a", "b"), Vector("b", "c"), Vector("c", "d"))
+    val b: Huella = Set(Vector("b", "c"), Vector("c", "d"), Vector("d", "e"))
+    assert(math.abs(jaccard(a, b) - 0.5) < eps)
+  }
+
+  test("jaccard: dos huellas iguales dan 1.0") {
+    val a: Huella = Set(Vector("x", "y", "z"), Vector("y", "z", "w"))
+    val b: Huella = Set(Vector("y", "z", "w"), Vector("x", "y", "z"))
+    assert(jaccard(a, a) == 1.0)
+    assert(jaccard(a, b) == 1.0)
+  }
+
+  test("jaccard: mismas palabras en otro orden no son el mismo fragmento") {
+    val a: Huella = Set(Vector("a", "b"), Vector("b", "c"))
+    val b: Huella = Set(Vector("b", "a"), Vector("c", "b"))
+    assert(jaccard(a, b) == 0.0)
+  }
+
+  test("jaccard: con huellas vacías da 0.0 y no divide por cero") {
+    val vacia: Huella = Set.empty
+    val a: Huella = Set(Vector("a", "b"), Vector("b", "c"))
+    assert(jaccard(vacia, vacia) == 0.0)
+    assert(jaccard(a, vacia) == 0.0)
+    assert(jaccard(vacia, a) == 0.0)
+  }
+
+  test("jaccard: una huella contenida en otra da |menor| / |mayor|") {
+    val menor: Huella = Set(Vector("a", "b"))
+    val mayor: Huella = Set(Vector("a", "b"), Vector("b", "c"), Vector("c", "d"))
+    assert(math.abs(jaccard(menor, mayor) - 1.0 / 3.0) < eps)
+  }
+
+  test("jaccard: es simétrico, no importa el orden de los argumentos") {
+    val a: Huella = Set(Vector("a"), Vector("b"), Vector("c"), Vector("d"))
+    val b: Huella = Set(Vector("c"), Vector("d"), Vector("e"))
+    assert(jaccard(a, b) == jaccard(b, a))
+    assert(math.abs(jaccard(a, b) - 2.0 / 5.0) < eps)
+  }
+
   test("parejas: hay n (n - 1) / 2") {
     assert(parejas(5).length == 10)
+  }
+
+  // parejas pruebas propuestas -----------------------------------------------
+
+  test("parejas: con cero o un documento no hay parejas") {
+    assert(parejas(0) == Vector.empty)
+    assert(parejas(1) == Vector.empty)
+  }
+
+  test("parejas: con dos documentos hay una sola pareja, (0, 1)") {
+    assert(parejas(2) == Vector((0, 1)))
+  }
+
+  test("parejas: con cuatro documentos salen las seis, en orden") {
+    assert(parejas(4) ==
+      Vector((0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)))
+  }
+
+  test("parejas: toda pareja cumple 0 <= i < j < n") {
+    val n = 7
+    assert(parejas(n).forall { case (i, j) => 0 <= i && i < j && j < n })
+  }
+
+  test("parejas: no hay repetidas ni invertidas") {
+    val ps = parejas(8)
+    assert(ps.distinct.length == ps.length)
+    assert(ps.forall { case (i, j) => !ps.contains((j, i)) })
+  }
+
+  test("parejas: la cantidad es n (n - 1) / 2 para varios n") {
+    assert(Vector(3, 6, 10, 20).map(n => parejas(n).length) ==
+      Vector(3, 15, 45, 190))
   }
 
   test("similitudes: el ejemplo 1 da 1/3, 0 y 0") {
     val hs = huellas(c1, 3)
     val ms = similitudes(hs, parejas(3)).map(_._3)
     assert(math.abs(ms(0) - 2.0 / 6.0) < eps && ms(1) == 0.0 && ms(2) == 0.0)
+  }
+
+  // similitudes pruebas propuestas -------------------------------------------
+  // Las huellas se arman a mano para que estas pruebas no dependan de huellas.
+  val hA: Huella = Set(Vector("a", "b"), Vector("b", "c"), Vector("c", "d"))
+  val hB: Huella = Set(Vector("b", "c"), Vector("c", "d"), Vector("d", "e"))
+  val hC: Huella = Set(Vector("x", "y"))
+  val hsMano: Vector[Huella] = Vector(hA, hB, hC)
+
+  test("similitudes: sin parejas no hay mediciones") {
+    assert(similitudes(hsMano, Vector.empty) == Vector.empty)
+  }
+
+  test("similitudes: tres huellas a mano dan 0.5, 0 y 0") {
+    assert(similitudes(hsMano, Vector((0, 1), (0, 2), (1, 2))) ==
+      Vector((0, 1, 0.5), (0, 2, 0.0), (1, 2, 0.0)))
+  }
+
+  test("similitudes: respeta el orden en que llegan las parejas") {
+    assert(similitudes(hsMano, Vector((1, 2), (0, 1))) ==
+      Vector((1, 2, 0.0), (0, 1, 0.5)))
+  }
+
+  test("similitudes: solo mide las parejas que se le pasan") {
+    assert(similitudes(hsMano, Vector((0, 2))) == Vector((0, 2, 0.0)))
+  }
+
+  test("similitudes: huellas iguales dan 1.0 y huellas vacías dan 0.0") {
+    val vacia: Huella = Set.empty
+    val hs: Vector[Huella] = Vector(hA, hA, vacia, vacia)
+    assert(similitudes(hs, Vector((0, 1), (2, 3), (0, 2))) ==
+      Vector((0, 1, 1.0), (2, 3, 0.0), (0, 2, 0.0)))
+  }
+
+  test("similitudes: con parejas(n) hay una medición por pareja, en el mismo orden") {
+    val hs: Vector[Huella] = Vector(hA, hB, hC, hA, hB)
+    val ms = similitudes(hs, parejas(5))
+    assert(ms.length == 10)
+    assert(ms.map(m => (m._1, m._2)) == parejas(5))
+    assert(ms.filter(_._3 == 1.0).map(m => (m._1, m._2)) == Vector((0, 3), (1, 4)))
   }
   // indiceInvertido prueba ---------------------------------------------------
   test("indiceInvertido: el fragmento inicial de d0 está en d0 y en d1") {
