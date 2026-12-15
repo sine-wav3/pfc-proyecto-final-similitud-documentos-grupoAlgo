@@ -21,7 +21,7 @@ Diga también qué decidió no paralelizar y por qué.
 | Tamaño de fragmento, `k` |4 |
 | Corte |128 |
 | Núcleos de la máquina |10 |
-| Versión de la JVM | |
+| Versión de la JVM | 17.0.2.1 |
 
 Diga cuántas veces midió cada punto y si reporta la mediana o el promedio. Una
 sola corrida no sirve: la primera paga la compilación de la JVM.
@@ -30,19 +30,19 @@ sola corrida no sirve: la primera paga la compilación de la JVM.
 
 | Docs `n` | Secuencial (ms) | Paralela (ms) | Aceleración (%) |
 |---|---|---|---|
-| 50 | | | |
-| 100 | | | |
-| 200 | | | |
-| 400 | | | |
+| 50 |82.1 |21.0 |74.4 |
+| 100 |261.4 |34.6 |86.8 |
+| 200 |1169.6 |115.9 |90.1 |
+| 400 |3875.0 |360.5 |90.7 |
 
 ## Tabla 2: los dos algoritmos secuenciales, y cuántas parejas sobreviven
 
 | Docs `n` | Parejas totales | Candidatas | Directo (ms) | Con índice (ms) |
 |---|---|---|---|---|
-| 50 | | | | |
-| 100 | | | | |
-| 200 | | | | |
-| 400 | | | | |
+| 50 |1225 |120 |68.5 |85.6 |
+| 100 |4950 |442 |251.6 |188.8 |
+| 200 |19900 |1835 |1066.8 |433.7 |
+| 400 |79800 |7274 |4034.2 |1127.8 |
 
 ## Tabla 3: la solución con índice, secuencial contra paralela
 
@@ -50,10 +50,10 @@ Esta es la que falta en el enunciado y la que suele dar la sorpresa. Mídala.
 
 | Docs `n` | Con índice (ms) | Con índice paralela (ms) | Aceleración (%) |
 |---|---|---|---|
-| 50 | | | |
-| 100 | | | |
-| 200 | | | |
-| 400 | | | |
+| 50 |72.2 |68.4 |5.3 |
+| 100 |170.9 |144.2 |15.6 |
+| 200 |406.7 |273.5 |32.8 |
+| 400 |1104.4 |640.1 |4.0 |
 
 ## Análisis
 
@@ -75,3 +75,47 @@ Responda cada punto con los números de sus tablas a la vista:
 
 La fracción secuencial que entra en la ley de Amdahl no se supone: se mide.
 Diga de dónde sacó la suya.
+
+## Supervivencia al Ýndice (n = 100, t = 500)
+
+| `v` | `k` | Parejas totales | Candidatas | Sobreviven (%) |
+|---|---|---|---|---|
+| 20 | 3 | 4950 | 4950 | 100.0 |
+| 40 | 3 | 4950 | 4839 | 97.8 |
+| 40 | 4 | 4950 | 420 | 8.5 |
+| 40 | 5 | 4950 | 8 | 0.2 |
+| 100 | 3 | 4950 | 1094 | 22.1 |
+| 100 | 4 | 4950 | 11 | 0.2 |
+| 400 | 4 | 4950 | 0 | 0.0 |
+
+## Barrido del corte (n = 400)
+
+| Corte | Directo par. (ms) | Con Ýndice par. (ms) |
+|---|---|---|
+| 8 | 361.9 | 625.9 |
+| 32 | 359.2 | 622.7 |
+| 128 | 360.0 | 619.4 |
+| 512 | 369.2 | 617.3 |
+| 2048 | 391.9 | 654.4 |
+| 8192 | 379.5 | 923.2 |
+| 32768 | 1106.4 | 922.3 |
+
+## Desglose por etapas (n = 400, corte = 128)
+
+| Etapa | Secuencial (ms) | Paralela (ms) | Se reparte |
+|---|---|---|---|
+| huellas | 75.2 | 40.1 | sÝ |
+| indiceInvertido | 526.1 | 465.6 | sÝ (la fusi¾n no) |
+| parejasCandidatas | 20.8 | - | no |
+| parejas (directa) | 1.1 | - | no |
+| similitudes sobre candidatas | 374.3 | 38.4 | sÝ |
+| similitudes sobre todas | 3675.5 | 315.3 | sÝ |
+| ranking sobre candidatas | 0.3 | - | no |
+| ranking sobre todas | 4.1 | - | no |
+
+## Ley de Amdahl (16 n·cleos)
+
+| Soluci¾n | Total secuencial (ms) | Parte secuencial (ms) | Fracci¾n `s` | Techo con P n·cleos | Techo con P?? |
+|---|---|---|---|---|---|
+| directa | 3755.9 | 5.2 | 0.001 | 15.7 | 726.0 |
+| con Ýndice | 996.7 | 21.1 | 0.021 | 12.1 | 47.2 |
