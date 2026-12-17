@@ -64,9 +64,8 @@ class SimilitudTest extends AnyFunSuite {
     assert(math.abs(jaccard(huella(e2, 3), huella(e3, 3)) - 0.5) < eps)
   }
 
-<<<<<<< HEAD
   //Parejas prueba
-=======
+
   // jaccard pruebas propuestas -----------------------------------------------
   // Las huellas se arman a mano para que estas pruebas dependan solo de jaccard.
 
@@ -110,14 +109,14 @@ class SimilitudTest extends AnyFunSuite {
     assert(math.abs(jaccard(a, b) - 2.0 / 5.0) < eps)
   }
 
->>>>>>> cc4d806c8035624b2bb10fbb3ac38bd15387146e
+
   test("parejas: hay n (n - 1) / 2") {
     assert(parejas(5).length == 10)
   }
 
-<<<<<<< HEAD
+
   //Similitudes prueba
-=======
+
   // parejas pruebas propuestas -----------------------------------------------
 
   test("parejas: con cero o un documento no hay parejas") {
@@ -150,15 +149,13 @@ class SimilitudTest extends AnyFunSuite {
       Vector(3, 15, 45, 190))
   }
 
->>>>>>> cc4d806c8035624b2bb10fbb3ac38bd15387146e
   test("similitudes: el ejemplo 1 da 1/3, 0 y 0") {
     val hs = huellas(c1, 3)
     val ms = similitudes(hs, parejas(3)).map(_._3)
     assert(math.abs(ms(0) - 2.0 / 6.0) < eps && ms(1) == 0.0 && ms(2) == 0.0)
   }
 
-<<<<<<< HEAD
-=======
+
   // similitudes pruebas propuestas -------------------------------------------
   // Las huellas se arman a mano para que estas pruebas no dependan de huellas.
   val hA: Huella = Set(Vector("a", "b"), Vector("b", "c"), Vector("c", "d"))
@@ -198,7 +195,7 @@ class SimilitudTest extends AnyFunSuite {
     assert(ms.map(m => (m._1, m._2)) == parejas(5))
     assert(ms.filter(_._3 == 1.0).map(m => (m._1, m._2)) == Vector((0, 3), (1, 4)))
   }
->>>>>>> cc4d806c8035624b2bb10fbb3ac38bd15387146e
+
   // indiceInvertido prueba ---------------------------------------------------
   test("indiceInvertido: el fragmento inicial de d0 está en d0 y en d1") {
     val idx = indiceInvertido(huellas(c1, 3))
@@ -301,96 +298,6 @@ class SimilitudTest extends AnyFunSuite {
     val resultado = huellas(c2, 3)
 
     assert(resultado.size == 4)
-  }
-
-  //Jaccard pruebas propuestas
-
-  test("jaccard: una huella comparada consigo misma da 1") {
-    assert(math.abs(jaccard(huella(d0, 3), huella(d0, 3)) - 1.0) < eps)
-  }
-
-  test("jaccard: dos huellas sin elementos comunes dan 0") {
-    assert(jaccard(huella(d0, 3), huella(d2, 3)) == 0.0)
-  }
-
-  test("jaccard: compara una huella consigo misma") {
-    val h = huella(d0, 3)
-
-    assert(math.abs(jaccard(h, h) - 1.0) < eps)
-  }
-
-  test("jaccard: la similitud está entre 0 y 1") {
-    val resultado = jaccard(huella(d0, 3), huella(d1, 3))
-
-    assert(resultado >= 0.0 && resultado <= 1.0)
-  }
-
-  test("jaccard: comparar las huellas en orden inverso da el mismo resultado") {
-    val resultado1 = jaccard(huella(d0, 3), huella(d1, 3))
-    val resultado2 = jaccard(huella(d1, 3), huella(d0, 3))
-
-    assert(math.abs(resultado1 - resultado2) < eps)
-  }
-
-  //Parejas pruebas propuestas
-
-  test("parejas: con 3 elementos genera 3 parejas") {
-    assert(parejas(3).size == 3)
-  }
-
-  test("parejas: con 4 elementos genera 6 parejas") {
-    assert(parejas(4).size == 6)
-  }
-
-  test("parejas: con 2 elementos genera una pareja") {
-    assert(parejas(2).size == 1)
-  }
-
-  test("parejas: con 1 elemento no genera parejas") {
-    assert(parejas(1).isEmpty)
-  }
-
-  test("parejas: con 0 elementos no genera parejas") {
-    assert(parejas(0).isEmpty)
-  }
-
-  //Similitudes pruebas propuestas
-
-  test("similitudes: el segundo corpus genera tres parejas") {
-    val hs = huellas(c1, 3)
-    val ms = similitudes(hs, parejas(3))
-
-    assert(ms.size == 3)
-  }
-
-  test("similitudes: una huella consigo misma tiene similitud 1") {
-    val hs = huellas(c1, 3)
-    val ps = Vector((0, 0))
-    val ms = similitudes(hs, ps)
-
-    assert(math.abs(ms.head._3 - 1.0) < eps)
-  }
-
-  test("similitudes: conserva el orden de las parejas") {
-    val hs = huellas(c1, 3)
-    val ps = Vector((1, 2), (0, 2), (0, 1))
-    val ms = similitudes(hs, ps)
-
-    assert(ms.map(m => (m._1, m._2)) == ps)
-  }
-
-  test("similitudes: calcula una sola pareja") {
-    val hs = huellas(c1, 3)
-    val ms = similitudes(hs, Vector((0, 1)))
-
-    assert(ms.size == 1)
-  }
-
-  test("similitudes: un vector sin parejas produce resultado vacío") {
-    val hs = huellas(c1, 3)
-    val ms = similitudes(hs, Vector.empty)
-
-    assert(ms.isEmpty)
   }
 
   //Detectar pruebas propuestas
