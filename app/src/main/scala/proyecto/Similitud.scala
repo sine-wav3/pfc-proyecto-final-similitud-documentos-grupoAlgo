@@ -176,14 +176,26 @@ object Similitud {
    * documentos identificados por su posición en el vector de huellas.
    */
   def indiceInvertido(hs: Vector[Huella]): Indice = {
+    // paso 1:aplanartodo en una lista de ocurrencias (fragmento, documento)
+    //cada elementos dice "este fragmento aparece en este documento"
     val ocurrencias: Vector[(Fragmento, Int)] =
       for {
         (h, i) <- hs.zipWithIndex // zipwithindex convierte un vector en otro vector indexado que es
-        // finalmente el id del documento que es la posicion en el corpus
-        g      <- h.toVector // se uso tovector porque elfor tiene que devolver el mismo tipo de coleccion que el externo
-      } yield (g, i) // produce la pareja fragmento-documento
+        // finalmente el id del documento que es la posicion en el corpus no hace falta
+        // llevar la cuenta a mano con una variable
+        g <- h.toVector // se uso tovector porque elfor tiene que devolver el mismo tipo de coleccion que el externo
+        // su resultado lo fija el primer generador, "h" es un set y no se construya un set
+        // intermedio de parejas por cada documento
+      } yield (g, i) // produce la pareja fragmento-documento para cada fragmento de la huella
+
+    // el paso dos agrupa las ocurrencias por fragmento, el resultado es un
+    // maoa de fragmento a la lista de sus ocurrencias, todavia con la pareja
+    // completa (fragmento, documento)
     ocurrencias
       .groupBy { case (g, _) => g } // agrupa segun el valor de f (fragmento)
+      // paso tres incluye que por cada lista de ocurrencias se queda
+      // solo con los identificadores de documento y los pasa a un conjunto
+      //el resultado es el tipo Indice: Map[Fragmento, Set[Int]
       .map { case (g, ps) => g -> ps.map { case (_, i) => i }.toSet } //se queda con los ids y pasa a conjunto
   }
 
@@ -192,14 +204,38 @@ object Similitud {
    * Una misma pareja puede salir de varias entradas del índice.
    */
   def parejasCandidatas(idx: Indice): Vector[Pareja] = {
+    // genera todas las parejas posibles de cada entrada del índice, si un
+    // fragmento aparece en m documentos, esa entrada aporta m(m-1)/2 parejas
     val todas: Vector[Pareja] =
       for {
+        // recorre los conjuntos de documentos de cada fragmento, las claves
+        // (los fragmentos) no importan aquí, solo con quién aparece cada uno
         docs <- idx.values.toVector
+
+        // Un fragmento que está en un solo documento no forma ninguna pareja
+        // esta condición es una poda: descarta de entrada la mayoría de las
+        // entradas del índice, que son de un solo documento
         if docs.size >= 2
+
+        // un Set no tiene orden, al ordenar los identificadores se garantiza
+        // que en cada pareja el primero sea menor que el segundo (i < j)
         ord = docs.toVector.sorted
+
+        // "a" recorre las posiciones del vector ordenado (la primera
+        // componente de la pareja)
         a <- ord.indices.toVector
+
+        // "b" recorre solo las posiciones posteriores a "a" así nunca sale
+        // (i, i), ni la misma pareja en los dos órdenes, (i, j) y (j, i).
+        // "a + 1 until ord.length" se lee como (a + 1) until ord.length
         b <- (a + 1 until ord.length).toVector
+
+        // la pareja de identificadores de documento (no de posiciones en "ord")
       } yield (ord(a), ord(b))
+    // si dos documentos comparten varios fragmentos entonces su pareja salió una vez
+    // por cada uno- "distinct" deja una sola. "sorted" ordena las tuplas por
+    // (i, j) y hace que el resultado sea siempre el mismo, porque el orden en
+    // que un map entrega sus valores no esta definido
     todas.distinct.sorted
   }
 
@@ -209,36 +245,61 @@ object Similitud {
    * resultado no dependa del orden en que llegaron las mediciones.
    */
   def ranking(ss: Vector[Medicion], umbral: Double, p: Int): Vector[Medicion] = {
+    // Relación de orden estricta: es true si `a` debe ir antes que `b` en el
+    // ranking. Es el orden lexicográfico de la tupla (-similitud, i, j): primero
+    // la mayor similitud, y si empatan, el menor i, y si también empatan, el
+    // menor j. Como no hay dos mediciones con la misma pareja (i, j), el orden
+    // es total y no quedan empates sin resolver.
     def antes(a: Medicion, b: Medicion): Boolean = {
+      // Desarma cada medición en sus tres componentes: (i, j, similitud).
       val (i1, j1, s1) = a
       val (i2, j2, s2) = b
       s1 > s2 || (s1 == s2 && (i1 < i2 || (i1 == i2 && j1 < j2))) // orden lexiografico sobre la tupla
       // (-s, i, j)
     }
 
-    // este algoritmo es un insertion sort con el buffer acotado
-    // Inserta m en un vector ya ordenado y conserva solo los primeros p
+    // Este algoritmo es un insertion sort con el buffer acotado: en lugar de
+    // ordenar todas las mediciones y luego cortar, mantiene siempre las mejores
+    // p vistas hasta el momento. Así la memoria que se usa depende de p y no
+    // del número de mediciones.
     def insertar(m: Medicion, top: Vector[Medicion]): Vector[Medicion] = {
-      val (previos, resto) = top.span(x => antes(x, m)) //el vector top nunca tiene más de p elementos
-      // y siempre está ordenado
+      // Invariante: `top` siempre está ordenado según `antes` y nunca tiene
+      // más de p elementos. `span` parte `top` en dos: `previos` es el prefijo
+      // de elementos que van antes que m, y `resto` el resto, que va después.
+      val (previos, resto) = top.span(x => antes(x, m))
+      // Pone m justo entre los dos trozos, con lo que el vector sigue
+      // ordenado. `take(p)` devuelve el tamaño al tope: si ya había p
+      // elementos, sobra uno y se descarta el último, que es el peor. Si m es
+      // peor que todos los demás, queda al final y se descarta él mismo.
       ((previos :+ m) ++ resto).take(p) // los elementos que van antes de m son prefijos
       // el take(p) mantiene el tamaño acotado
     }
 
-    // el parametro pendientes es lo que falta por procesar mientras que que top ya se resolvio
-    // con la funcion insertar
-    // en pocas palabras esto podria haber sido un foldleft pero esta planteado de esta manera para facilitar
-    // las trazas del informe ya que es una versión explicita y permite mostrar la pila de llamados paso a paso
+    // `pendientes` es lo que falta por procesar y `top` es lo que ya se
+    // resolvió con `insertar`. En el fondo esto podría haber sido un
+    // `foldLeft`, pero se plantea como recursión explícita para facilitar las
+    // trazas del informe de procesos: así se puede mostrar la pila de llamados
+    // paso a paso.
     @tailrec
     def aux(pendientes: Vector[Medicion], top: Vector[Medicion]): Vector[Medicion] = {
+      // Caso base: no quedan mediciones por procesar, así que `top` ya es el
+      // ranking final.
       if (pendientes.isEmpty) top // caso base: no quedan mediciones
       else {
+        // Toma la siguiente medición pendiente.
         val m = pendientes.head
+        // Solo las que alcanzan el umbral entran al ranking (m._3 es su
+        // similitud). Las demás se ignoran y `top` queda igual.
         val top2 = if (m._3 >= umbral) insertar(m, top) else top
+        // Llamado recursivo con el resto de la lista. Es lo último que hace
+        // la función (posición de cola), así que `@tailrec` lo convierte en un
+        // ciclo y la pila no crece con el número de mediciones.
         aux(pendientes.tail, top2) // llamado en posición de cola
       }
     }
-
+    // Arranca con todas las mediciones por procesar y el ranking vacío. El
+    // resultado equivale a filtrar por umbral, ordenar con `antes` y tomar los
+    // primeros p.
     aux(ss, Vector.empty[Medicion])
   }
 
